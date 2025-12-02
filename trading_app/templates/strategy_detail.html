@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="detail-page">
+    <h1>Strategy: {{ strategy.symbol }}</h1>
+
+    <div class="info-grid">
+        <div class="info-card">
+            <h3>Configuration</h3>
+            <p><strong>Symbol:</strong> {{ strategy.symbol }}</p>
+            <p><strong>Strike:</strong> {{ strategy.strike }}</p>
+            <p><strong>Grid Gap:</strong> {{ strategy.grid_gap }}</p>
+            <p><strong>Levels:</strong> {{ strategy.grid_levels }}</p>
+            <p><strong>Multiplier:</strong> {{ strategy.grid_multiplier }}</p>
+            <p><strong>Quantity:</strong> {% widthratio strategy.quantity 75 1 %} lots ({{ strategy.quantity }} units)
+            </p>
+        </div>
+
+        <div class="info-card">
+            <h3>Market Data</h3>
+            <p><strong>LTP:</strong> {% if strategy.ltp %}{{ strategy.ltp }}{% else %}Not fetched{% endif %}</p>
+            <p><strong>Grid Base:</strong> {% if strategy.grid_base %}{{ strategy.grid_base }}{% else %}Not
+                calculated{% endif %}</p>
+            <p><strong>Mode:</strong> <span class="badge badge-{{ strategy.mode|lower }}">{{ strategy.mode }}</span></p>
+
+        </div>
+
+        <div class="info-card">
+            <h3>Timestamps</h3>
+            <p><strong>Created:</strong> {{ strategy.created_at|date:"d M Y H:i" }}</p>
+            <p><strong>Started:</strong> {{ strategy.started_at|date:"d M Y H:i" }}</p>
+        </div>
+    </div>
+
+    <div class="actions">
+        {% if strategy.status == 'PENDING' %}
+        <a href="{% url 'strategy_start' strategy.pk %}" class="btn-primary">Start Strategy</a>
+        <a href="{% url 'strategy_delete' strategy.pk %}" class="btn-danger"
+            onclick="return confirm('Delete strategy? This will cancel all open orders.')">Remove</a>
+        {% elif strategy.status == 'ACTIVE' %}
+        <a href="{% url 'strategy_stop' strategy.pk %}" class="btn-warning"
+            onclick="return confirm('Stop strategy? Orders will remain active.')">Stop</a>
+        <a href="{% url 'strategy_delete' strategy.pk %}" class="btn-danger"
+            onclick="return confirm('Delete strategy? This will cancel all open orders.')">Remove</a>
+        {% elif strategy.status == 'STOPPED' %}
+        <a href="{% url 'strategy_resume' strategy.pk %}" class="btn-success">Resume</a>
+        <a href="{% url 'strategy_delete' strategy.pk %}" class="btn-danger"
+            onclick="return confirm('Delete strategy? This will cancel all open orders.')">Remove</a>
+        {% else %}
+        <a href="{% url 'strategy_delete' strategy.pk %}" class="btn-danger"
+            onclick="return confirm('Delete strategy? This will cancel all open orders.')">Remove</a>
+        {% endif %}
+        <a href="{% url 'dashboard' %}" class="btn-secondary">Back</a>
+    </div>
+
+    <!-- SELL Orders Section -->
+    {% if sell_orders %}
+    <div class="section">
+        <h2>SELL Orders ({{ sell_orders.count }})</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in sell_orders %}
+                <tr>
+                    <td>#{{ order.order_id }}</td>
+                    <td>{{ order.price }}</td>
+                    <td>{% widthratio order.quantity 75 1 %} lot</td>
+                    <td><span class="badge badge-{{ order.status|lower }}">{{ order.status }}</span></td>
+                    <td>{{ order.created_at|date:"d M H:i:s" }}</td>
+                    <td>{{ order.updated_at|date:"d M H:i:s" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- BUY Orders Section -->
+    {% if buy_orders %}
+    <div class="section">
+        <h2>BUY Orders ({{ buy_orders.count }})</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in buy_orders %}
+                <tr>
+                    <td>#{{ order.order_id }}</td>
+                    <td>{{ order.price }}</td>
+                    <td>{% widthratio order.quantity 75 1 %} lot</td>
+                    <td><span class="badge badge-{{ order.status|lower }}">{{ order.status }}</span></td>
+                    <td>{{ order.created_at|date:"d M H:i:s" }}</td>
+                    <td>{{ order.updated_at|date:"d M H:i:s" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if not sell_orders and not buy_orders %}
+    <div class="section">
+        <p class="no-data">No orders found for this strategy.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

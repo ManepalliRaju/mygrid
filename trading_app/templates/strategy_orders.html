@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="strategy-orders-page">
+    <div class="page-header">
+        <div>
+            <h1>📋 Orders for Strategy #{{ strategy.pk }}</h1>
+            <p class="strategy-info">
+                <strong>{{ strategy.symbol }}</strong> |
+                Strike: {{ strategy.strike }} |
+                Grid Gap: ₹{{ strategy.grid_gap }} |
+                Levels: {{ strategy.grid_levels }} |
+                <span class="badge badge-{{ strategy.mode|lower }}">{{ strategy.mode }}</span>
+                <span class="badge badge-{{ strategy.status|lower }}">{{ strategy.status }}</span>
+            </p>
+        </div>
+        <a href="{% url 'orders_list' %}" class="btn-secondary">← Back to Strategies</a>
+    </div>
+
+    <div class="orders-container">
+        <!-- SELL ORDERS -->
+        <div class="orders-column">
+            <div class="column-header sell-header">
+                <h2>📉 SELL Orders ({{ sell_orders.count }})</h2>
+            </div>
+            <div class="orders-table-wrapper">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Time</th>
+                            <th>Price</th>
+                            <th>Qty (Lots)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in sell_orders %}
+                        <tr class="order-row status-{{ order.status|lower }}">
+                            <td><strong>#{{ order.order_id }}</strong></td>
+                            <td>{{ order.created_at|date:"d M H:i" }}</td>
+                            <td class="price">₹{{ order.price }}</td>
+                            <td>{% widthratio order.quantity 75 1 %}</td>
+                            <td>
+                                <span class="status-badge badge-{{ order.status|lower }}">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="no-orders">No SELL orders yet</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- BUY ORDERS -->
+        <div class="orders-column">
+            <div class="column-header buy-header">
+                <h2>📈 BUY Orders ({{ buy_orders.count }})</h2>
+            </div>
+            <div class="orders-table-wrapper">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Time</th>
+                            <th>Price</th>
+                            <th>Qty (Lots)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in buy_orders %}
+                        <tr class="order-row status-{{ order.status|lower }}">
+                            <td><strong>#{{ order.order_id }}</strong></td>
+                            <td>{{ order.created_at|date:"d M H:i" }}</td>
+                            <td class="price">₹{{ order.price }}</td>
+                            <td>{% widthratio order.quantity 75 1 %}</td>
+                            <td>
+                                <span class="status-badge badge-{{ order.status|lower }}">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="no-orders">No BUY orders yet</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value">{{ sell_orders.count|add:buy_orders.count }}</div>
+        </div>
+        <div class="stat-card sell-stat">
+            <div class="stat-label">SELL Orders</div>
+            <div class="stat-value">{{ sell_orders.count }}</div>
+        </div>
+        <div class="stat-card buy-stat">
+            <div class="stat-label">BUY Orders</div>
+            <div class="stat-value">{{ buy_orders.count }}</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .strategy-orders-page {
+        padding: 1rem 0;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e0e0e0;
+    }
+
+    .page-header h1 {
+        margin: 0 0 0.5rem 0;
+        font-size: 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .strategy-info {
+        color: #6c757d;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .btn-secondary {
+        padding: 0.75rem 1.5rem;
+        background: #6c757d;
+        color: white;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-secondary:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+    }
+
+    .orders-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .orders-column {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+
+    .column-header {
+        padding: 1.5rem;
+        color: white;
+        border-radius: 12px 12px 0 0;
+    }
+
+    .column-header h2 {
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 600;
+    }
+
+    .sell-header {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .buy-header {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    .orders-table-wrapper {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .orders-table thead {
+        position: sticky;
+        top: 0;
+        background: #f8f9fa;
+        z-index: 10;
+    }
+
+    .orders-table th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #495057;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .orders-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 0.95rem;
+    }
+
+    .order-row {
+        transition: background-color 0.2s ease;
+    }
+
+    .order-row:hover {
+        background-color: #f8f9fa;
+    }
+
+    .order-row.status-complete {
+        background-color: #d4edda;
+    }
+
+    .order-row.status-cancelled {
+        background-color: #f8d7da;
+        opacity: 0.7;
+    }
+
+    .price {
+        font-weight: 600;
+        color: #495057;
+        font-family: 'Courier New', monospace;
+    }
+
+    .status-badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-block;
+    }
+
+    .badge-pending,
+    .badge-open,
+    .badge-trigger {
+        background: linear-gradient(135deg, #FFD93D 0%, #F6C85F 100%);
+        color: #856404;
+    }
+
+    .badge-complete {
+        background: linear-gradient(135deg, #6BCF7F 0%, #4CAF50 100%);
+        color: white;
+    }
+
+    .badge-cancelled {
+        background: linear-gradient(135deg, #FF6B6B 0%, #EE5A52 100%);
+        color: white;
+    }
+
+    .no-orders {
+        text-align: center;
+        padding: 3rem !important;
+        color: #adb5bd;
+        font-style: italic;
+    }
+
+    .summary-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        text-align: center;
+        border-left: 4px solid #667eea;
+    }
+
+    .stat-card.sell-stat {
+        border-left-color: #f5576c;
+    }
+
+    .stat-card.buy-stat {
+        border-left-color: #00f2fe;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .sell-stat .stat-value {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .buy-stat .stat-value {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 968px) {
+        .orders-container {
+            grid-template-columns: 1fr;
+        }
+
+        .summary-stats {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Scrollbar Styling */
+    .orders-table-wrapper::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .orders-table-wrapper::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    .orders-table-wrapper::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+    }
+
+    .orders-table-wrapper::-webkit-scrollbar-thumb:hover {
+        background: #667eea;
+    }
+</style>
+{% endblock %}

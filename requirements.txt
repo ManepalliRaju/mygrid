@@ -1,0 +1,10 @@
+selenium
+pyotp
+webdriver-manager
+kiteconnect
+nsepython
+python-dotenv
+psycopg2-binary
+Django>=4.2
+requests
+pandas

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="orders-page">
+    <h1>📊 Strategy Orders</h1>
+    <p class="subtitle">Select a strategy to view its buy and sell orders</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Strategy ID</th>
+                <th>Expiry Date</th>
+                <th>Strike</th>
+                <th>Grid Gap</th>
+                <th>Grid Levels</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th>Total Orders</th>
+                <th>Buy Orders</th>
+                <th>Sell Orders</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for strategy in strategies %}
+            <tr>
+                <td>#{{ strategy.pk }}</td>
+                <td><strong>{{ strategy.expiry|date:"d M Y"|default:"N/A" }}</strong></td>
+                <td>{{ strategy.strike }}</td>
+                <td>₹{{ strategy.grid_gap }}</td>
+                <td>{{ strategy.grid_levels }}</td>
+                <td>
+                    <span class="badge badge-{{ strategy.mode|lower }}">
+                        {{ strategy.mode }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{{ strategy.status|lower }}">
+                        {{ strategy.status }}
+                    </span>
+                </td>
+                <td>{{ strategy.order_count }}</td>
+                <td>
+                    <span class="badge badge-buy">{{ strategy.buy_count }}</span>
+                </td>
+                <td>
+                    <span class="badge badge-sell">{{ strategy.sell_count }}</span>
+                </td>
+                <td>
+                    <a href="{% url 'strategy_orders' strategy.pk %}" class="btn-sm btn-primary">View Orders</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="11">No strategies found. <a href="{% url 'strategy_create' %}">Create your first
+                        strategy</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .orders-page .subtitle {
+        color: #6c757d;
+        margin-bottom: 2rem;
+        font-size: 1.1rem;
+    }
+
+    .badge-paper {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .badge-real {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+</style>
+{% endblock %}

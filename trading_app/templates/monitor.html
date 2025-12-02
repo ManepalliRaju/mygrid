@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="monitor-page">
+    <h1>📊 Monitoring: {{ strategy.symbol }}</h1>
+    <p>Strategy monitoring page</p>
+
+    <div class="strategy-info">
+        <span>Gap: ₹{{ strategy.grid_gap }}</span>
+        <span>Levels: {{ strategy.grid_levels }}</span>
+        <span>Status: <span class="badge badge-{{ strategy.status|lower }}">{{ strategy.status }}</span></span>
+        <a href="{% url 'strategy_detail' strategy.pk %}" class="btn-sm">← Back</a>
+    </div>
+
+    <div class="section">
+        <h2>Strategy Details</h2>
+        <table>
+            <tr>
+                <th>Symbol</th>
+                <td>{{ strategy.symbol }}</td>
+            </tr>
+            <tr>
+                <th>Expiry Date</th>
+                <td>{{ strategy.expiry|date:"d M Y"|default:"N/A" }}</td>
+            </tr>
+            <tr>
+                <th>Strike</th>
+                <td>{{ strategy.strike }}</td>
+            </tr>
+            <tr>
+                <th>Grid Gap</th>
+                <td>₹{{ strategy.grid_gap }}</td>
+            </tr>
+            <tr>
+                <th>Grid Levels</th>
+                <td>{{ strategy.grid_levels }}</td>
+            </tr>
+            <tr>
+                <th>Grid Multiplier</th>
+                <td>{{ strategy.grid_multiplier }}</td>
+            </tr>
+            <tr>
+                <th>Quantity (Lots)</th>
+                <td>{% widthratio strategy.quantity 75 1 %}</td>
+            </tr>
+            <tr>
+                <th>Mode</th>
+                <td><span class="badge badge-{{ strategy.mode|lower }}">{{ strategy.mode }}</span></td>
+            </tr>
+            <tr>
+                <th>LTP</th>
+                <td>₹{{ strategy.ltp|default:"N/A" }}</td>
+            </tr>
+            <tr>
+                <th>Grid Base</th>
+                <td>₹{{ strategy.grid_base|default:"N/A" }}</td>
+            </tr>
+            <tr>
+                <th>Created At</th>
+                <td>{{ strategy.created_at|date:"d M Y H:i:s" }}</td>
+            </tr>
+            <tr>
+                <th>Started At</th>
+                <td>{{ strategy.started_at|date:"d M Y H:i:s"|default:"Not started" }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Actions</h2>
+        <p>View this strategy's orders on the <a href="{% url 'orders_list' %}">Orders page</a> by clicking "View
+            Orders" for this strategy.</p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-page">
+    <h1>Create Grid Strategy</h1>
+    <p>Configure strategy parameters using your existing grid logic</p>
+
+    <form method="post" class="strategy-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label>Expiry Date</label>
+            {{ form.expiry_date }}
+            <small class="form-help">Select expiry to filter symbols</small>
+        </div>
+
+        <div class="form-group">
+            <label>Symbol * <small>(Start typing to search)</small></label>
+            {{ form.symbol }}
+            <div id="symbolSuggestions" class="suggestions"></div>
+            <small class="form-help">e.g., Type "25200" to search for NIFTY options at that strike</small>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Strike *</label>
+                {{ form.strike }}
+                <small class="form-help">Auto-filled from symbol</small>
+            </div>
+            <div class="form-group">
+                <label>Grid Gap *</label>
+                {{ form.grid_gap }}
+                <small class="form-help">Price difference between levels</small>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Grid Levels *</label>
+                {{ form.grid_levels }}
+                <small class="form-help">Number of price levels (1-10)</small>
+            </div>
+            <div class="form-group">
+                <label>Multiplier *</label>
+                {{ form.grid_multiplier }}
+                <small class="form-help">Counter order multiplier</small>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Quantity*</label>
+                {{ form.quantity }}
+                <small class="form-help">Enter number of lots (1 qty = 75 units)</small>
+            </div>
+            <div class="form-group">
+                <label>Mode *</label>
+                {{ form.mode }}
+                <small class="form-help">Paper for testing, Real for live</small>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">Create Strategy (LTP will be auto-fetched)</button>
+            <a href="{% url 'dashboard' %}" class="btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .suggestions {
+        position: absolute;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        max-height: 300px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+        margin-top: 0.25rem;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .suggestion-item {
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border);
+        transition: background 0.2s;
+    }
+
+    .suggestion-item:hover {
+        background: var(--bg-hover);
+    }
+
+    .suggestion-item:last-child {
+        border-bottom: none;
+    }
+
+    .suggestion-symbol {
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    .suggestion-details {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+</style>
+
+<script>
+    // Symbol autocomplete
+    const symbolInput = document.querySelector('#id_symbol');
+    const strikeInput = document.querySelector('#id_strike');
+    const expiryInput = document.querySelector('#id_expiry_date');
+    const suggestionsDiv = document.getElementById('symbolSuggestions');
+
+    let searchTimeout;
+
+    symbolInput.addEventListener('input', function () {
+        const query = this.value.trim();
+        const expiry = expiryInput.value;
+
+        // Clear previous timeout
+        clearTimeout(searchTimeout);
+
+        if (query.length < 3) {
+            suggestionsDiv.style.display = 'none';
+            return;
+        }
+
+        // Debounce search
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/symbol-search/?q=${encodeURIComponent(query)}&expiry=${encodeURIComponent(expiry)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.symbols && data.symbols.length > 0) {
+                        displaySuggestions(data.symbols);
+                    } else {
+                        suggestionsDiv.innerHTML = '<div class="suggestion-item">No symbols found</div>';
+                        suggestionsDiv.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Search failed:', error);
+                });
+        }, 300);
+    });
+
+    function displaySuggestions(symbols) {
+        suggestionsDiv.innerHTML = '';
+
+        symbols.forEach(symbol => {
+            const item = document.createElement('div');
+            item.className = 'suggestion-item';
+            item.innerHTML = `
+            <div class="suggestion-symbol">${symbol.symbol}</div>
+            <div class="suggestion-details">
+                Strike: ₹${symbol.strike} | Expiry: ${symbol.expiry} | Type: ${symbol.type}
+            </div>
+        `;
+
+            item.addEventListener('click', () => {
+                symbolInput.value = symbol.symbol;
+                strikeInput.value = symbol.strike;
+                suggestionsDiv.style.display = 'none';
+            });
+
+            suggestionsDiv.appendChild(item);
+        });
+
+        suggestionsDiv.style.display = 'block';
+    }
+
+    // Hide suggestions when clicking outside
+    document.addEventListener('click', function (e) {
+        if (!symbolInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+            suggestionsDiv.style.display = 'none';
+        }
+    });
+</script>
+{% endblock %}
