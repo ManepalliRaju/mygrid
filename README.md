@@ -1,152 +1,100 @@
-# NIFTY Options Trading System
+# NIFTY Options Grid Trading System
 
-**Unified system for both Paper Trading and Real Trading with a simple emulation flag.**
+A Django-based system for running **grid trading strategies** on NIFTY options, with a
+built-in **Paper Trading** mode (simulated fills, no real orders) and a **Real Trading**
+mode that places live orders on Zerodha. The mode is chosen per strategy with a simple
+`emulation` flag.
 
-## Quick Reference
+> ⚠️ **Safety first:** always validate a strategy in Paper mode before switching to Real.
+> Real mode places actual orders on NSE/BSE with real money and real risk.
 
-### Paper Trading (Default)
-```python
-from paper_trader import NiftyOptionsTrader
+---
 
-# Paper trading (simulated, no real orders)
-trader = NiftyOptionsTrader(emulation=True)  # or just NiftyOptionsTrader()
+## What it does
 
-trader.place_limit_order(
-    tradingsymbol="NIFTY2411924500CE",
-    transaction_type="BUY",
-    quantity=50,
-    price=150.00
-)
-```
+- Create a grid strategy on any NIFTY option (CE/PE) from a web dashboard.
+- Places a ladder of SELL orders at `grid_base + i * grid_gap`.
+- A background monitor watches for fills and places the opposite order to complete each
+  grid cycle:
+  - **SELL filled →** place a BUY at `filled_price - grid_gap * grid_multiplier`
+  - **BUY filled →** place a SELL at `filled_price + grid_gap * grid_multiplier`
+- Realized P&L is accumulated per strategy as cycles complete.
+- All orders are persisted in PostgreSQL and viewable from the dashboard.
 
-### Real Trading
-```python
-from paper_trader import NiftyOptionsTrader
+## Tech stack
 
-# ⚠️ REAL TRADING - Places actual orders on Zerodha
-trader = NiftyOptionsTrader(emulation=False)
+- **Backend / web:** Django 4.2+
+- **Broker:** Zerodha (Kite) — login automated via Selenium + TOTP
+- **Database:** PostgreSQL (`psycopg2`)
+- **Data:** pandas, NSE instruments dump
 
-trader.place_limit_order(
-    tradingsymbol="NIFTY2411924500CE",
-    transaction_type="BUY",
-    quantity=50,
-    price=150.00
-)
-```
+## Project layout
 
-## Features
-
-✅ **Dual Mode** - Paper trading (`emulation=True`) or Real trading (`emulation=False`)  
-✅ **Limit Orders** - Place limit buy/sell orders  
-✅ **Market Orders** - Quick execution at current price  
-✅ **Live Market Data** - Real option prices from Kite API  
-✅ **PostgreSQL Storage** - All orders tracked in database  
-✅ **Position Tracking** - Monitor portfolio  
-✅ **Order Book** - View order history  
+| File / module | Purpose |
+|---|---|
+| `trader.py` | Core trading engine — `NiftyOptionsSeller` (`get_ltp`, `buy_option`, `sell_option`, `cancel_all_orders`) |
+| `database.py` | `DatabaseManager` — PostgreSQL persistence for orders |
+| `instruments.py` | `InstrumentsManager` — NIFTY option instrument lookup / expiries |
+| `kites_login.py` | Automated Zerodha login (Selenium + TOTP) → session token |
+| `generate_totp.py` | Helper to generate a TOTP code from the secret key |
+| `paper_trade_simulator.py` | Simulated fill engine for Paper mode |
+| `real_trade_monitor.py` | Syncs live order status from Zerodha in Real mode |
+| `fetch_all_nifty_options.py` | Downloads the current NIFTY option chain |
+| `grid_web/` | Django project (settings, urls, wsgi/asgi) |
+| `trading_app/` | Django app — models, views, forms, templates, URLs |
 
 ## Setup
 
-1. **Install Dependencies**
+1. **Install dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-2. **Configure .env**
+2. **Configure environment** — copy the example and fill in your values:
+   ```bash
+   cp .env.example .env
+   ```
    ```env
    ZERODHA_USER_ID=your_id
    ZERODHA_PASSWORD=your_password
-   ZERODHA_TOTP_KEY=your_totp_key
-   
+   ZERODHA_TOTP_KEY=your_totp_secret
+
    DB_HOST=localhost
+   DB_PORT=5432
    DB_NAME=paper_trading
    DB_USER=postgres
-   DB_PASSWORD=your_password
+   DB_PASSWORD=your_db_password
+
+   DJANGO_SECRET_KEY=change-me
+   DEBUG=True
    ```
 
-3. **Setup Database**
+3. **Create the database tables**
    ```bash
    python database.py
+   python manage.py migrate
    ```
 
-4. **Run Example**
+4. **Run the web app**
    ```bash
-   python example_usage.py
+   python manage.py runserver
    ```
+   Open http://127.0.0.1:8000/ and create a strategy from the dashboard.
 
-## API Reference
+## Paper vs Real mode
 
-### Initialize Trader
+| | Paper (`mode=PAPER`) | Real (`mode=REAL`) |
+|---|---|---|
+| Orders sent to broker | ❌ No | ✅ Yes (Zerodha) |
+| Fills | Simulated by `paper_trade_simulator.py` | Real market fills |
+| Money at risk | None | **Real** |
+| Stored in PostgreSQL | ✅ | ✅ |
 
-```python
-# Paper trading (default)
-trader = NiftyOptionsTrader()
+Mode is selected per strategy in the create form; internally it sets
+`NiftyOptionsSeller(emulation=True)` for Paper and `emulation=False` for Real.
 
-# Real trading
-trader = NiftyOptionsTrader(emulation=False)
-```
+## Notes
 
-### Place Limit Order
-
-```python
-order_id = trader.place_limit_order(
-    tradingsymbol="NIFTY2411924500CE",  # Option symbol
-    transaction_type="BUY",              # or "SELL"
-    quantity=50,                         # Number of lots
-    price=150.00,                        # Limit price
-    product="MIS",                       # "MIS" or "NRML"
-    tag="my_order"                       # Optional tag
-)
-```
-
-### Place Market Order
-
-```python
-order_id = trader.place_market_order(
-    tradingsymbol="NIFTY2411924500CE",
-    transaction_type="BUY",
-    quantity=50,
-    product="MIS"
-)
-```
-
-### View Orders & Positions
-
-```python
-trader.get_orderbook()   # View all orders
-trader.get_positions()   # View open positions
-```
-
-## Important Notes
-
-### Paper Trading Mode (`emulation=True`)
-- ✅ Orders stored in PostgreSQL
-- ✅ No real money involved
-- ✅ Safe for testing strategies
-- ✅ Uses live market data for realistic simulation
-
-### Real Trading Mode (`emulation=False`)
-- ⚠️ **Places actual orders on Zerodha Kite**
-- ⚠️ **Real money and real risk**
-- ⚠️ Orders are executed live on NSE/BSE
-- ⚠️ Also stores orders in database for tracking
-
-## Files
-
-- `paper_trader.py` - Main trading engine (renamed from PaperTrader to NiftyOptionsTrader)
-- `kites_login.py` - Zerodha login automation
-- `market_data.py` - Live market data fetcher
-- `database.py` - PostgreSQL database manager
-- `example_usage.py` - Usage examples
-
-## Database Schema
-
-All orders (both paper and real) are stored in PostgreSQL for tracking:
-
-- **orders** - Order history
-- **positions** - Current positions
-- **trades** - Execution log
-- **portfolio** - Account summary
-
----
-
-**⚠️ Safety First**: Always test with paper trading (`emulation=True`) before switching to real trading (`emulation=False`)!
+- Lot size is defined once as `NIFTY_LOT_SIZE` in `trading_app/constants.py`.
+- Timestamps are stored as naive IST (`USE_TZ = False`, `TIME_ZONE = Asia/Kolkata`).
+- `.env`, database files, logs and instrument CSVs are gitignored — never commit secrets.
