@@ -13,6 +13,7 @@ import logging
 from .models import GridStrategy, Order
 from .forms import GridStrategyForm
 from .constants import NIFTY_LOT_SIZE
+from .grid_math import grid_level_price, next_buy_price, next_sell_price, realized_pnl
 
 # Import existing modules WITHOUT modification
 from trader import NiftyOptionsSeller
@@ -281,8 +282,7 @@ def strategy_start(request, pk):
             logger.info(f"[Thread-{pk}] Placing {strategy.grid_levels} orders")
             
             for i in range(1, strategy.grid_levels + 1):
-                price = grid_base + (i * grid_gap)
-                price = round(price, 2)
+                price = grid_level_price(grid_base, i, grid_gap)
                 
                 try:
                     logger.info(f"[Thread-{pk}] Level {i}/{strategy.grid_levels} - Placing SELL at {price}")
@@ -398,8 +398,7 @@ def _monitor_strategy_orders(strategy_id):
                     
                     if filled_order.transaction_type == 'SELL':
                         # SELL filled → Place BUY order
-                        buy_price = filled_price - (grid_gap * grid_multiplier)
-                        buy_price = round(buy_price, 2)
+                        buy_price = next_buy_price(filled_price, grid_gap, grid_multiplier)
                         
                         logger.info(f"[Monitor-{strategy_id}] Placing BUY order at {buy_price}")
                         
@@ -423,9 +422,8 @@ def _monitor_strategy_orders(strategy_id):
                     
                     elif filled_order.transaction_type == 'BUY':
                         # BUY filled → Place SELL order
-                        sell_price = filled_price + (grid_gap * grid_multiplier)
-                        sell_price = round(sell_price, 2)
-                        
+                        sell_price = next_sell_price(filled_price, grid_gap, grid_multiplier)
+
                         # CALCULATE REALIZED PnL (if this BUY completed a SELL→BUY cycle)
                         try:
                             # Extract entry price from tag (format: STRATEGY_X|ENTRY_Y)
@@ -434,7 +432,7 @@ def _monitor_strategy_orders(strategy_id):
                                 if len(parts) == 2:
                                     entry_price = float(parts[1])
                                     # PnL = (Sell Price - Buy Price) × Quantity
-                                    pnl = (entry_price - filled_price) * filled_order.quantity
+                                    pnl = realized_pnl(entry_price, filled_price, filled_order.quantity)
                                     
                                     # Update strategy's realized PnL
                                     strategy.realized_pnl = Decimal(str(strategy.realized_pnl)) + Decimal(str(pnl))
