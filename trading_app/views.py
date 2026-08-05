@@ -214,7 +214,7 @@ def symbol_search(request):
         
         return JsonResponse({'symbols': symbols})
     except Exception as e:
-        print(f"[ERROR] symbol_search: {e}")
+        logger.exception(f"symbol_search failed for query '{query}': {e}")
         return JsonResponse({'symbols': [], 'error': str(e)})
 
 
