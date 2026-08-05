@@ -12,6 +12,7 @@ import logging
 
 from .models import GridStrategy, Order
 from .forms import GridStrategyForm
+from .constants import NIFTY_LOT_SIZE
 
 # Import existing modules WITHOUT modification
 from trader import NiftyOptionsSeller
@@ -64,13 +65,13 @@ def dashboard(request):
         # Get top 10 buy orders and calculate lots
         buy_orders = list(all_orders.filter(transaction_type='BUY')[:10])
         for order in buy_orders:
-            order.lots = int(order.quantity / 75)
+            order.lots = int(order.quantity / NIFTY_LOT_SIZE)
         strategy.buy_orders = buy_orders
-        
+
         # Get top 10 sell orders and calculate lots
         sell_orders = list(all_orders.filter(transaction_type='SELL')[:10])
         for order in sell_orders:
-            order.lots = int(order.quantity / 75)
+            order.lots = int(order.quantity / NIFTY_LOT_SIZE)
         strategy.sell_orders = sell_orders
     
     return render(request, 'dashboard.html', {
@@ -100,9 +101,9 @@ def strategy_create(request):
             logger.info(f"  Mode: {strategy.mode}")
             logger.info(f"  Form Input Quantity (Lots): {strategy.quantity}")
             
-            # Convert Lots to Quantity (1 Lot = 75)
+            # Convert Lots to Quantity (1 Lot = NIFTY_LOT_SIZE)
             # The form input 'quantity' is treated as lots by the user
-            strategy.quantity = strategy.quantity * 75
+            strategy.quantity = strategy.quantity * NIFTY_LOT_SIZE
             
             logger.info(f"  Converted Quantity: {strategy.quantity}")
             
